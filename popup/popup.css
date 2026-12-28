@@ -10,12 +10,12 @@
 :root {
   color-scheme: light dark;
 
-  --bg: #f1f5f9;
+  --bg: #e2e8f0;
   --card-bg: #ffffff;
   --text: #0f172a;
-  --text-muted: #64748b;
+  --text-muted: #475569;
   --text-heading: #0f172a;
-  --border: #e2e8f0;
+  --border: #cbd5e1;
   --divider: rgba(15, 23, 42, 0.08);
 
   --primary-bg: #0f172a;
@@ -26,9 +26,10 @@
   --secondary-text: #06b6d4;
   --secondary-hover-bg: rgba(6, 182, 212, 0.08);
 
-  --success: #059669;
-  --link: #0284c7;
-  --danger: #dc2626;
+  --success: #046c4e;
+  --warning: #9a4a06;
+  --link: #0369a1;
+  --danger: #b91c1c;
   --hero-avatar: #0f172a;
 
   --draftday-bg: #0f172a;
@@ -54,7 +55,7 @@
     --text: #f1f5f9;
     --text-muted: #94a3b8;
     --text-heading: #ffffff;
-    --border: #1f2a44;
+    --border: #2b3756;
     --divider: rgba(255, 255, 255, 0.08);
 
     --primary-bg: #22d3ee;
@@ -66,6 +67,7 @@
     --secondary-hover-bg: rgba(34, 211, 238, 0.1);
 
     --success: #34d399;
+    --warning: #fbbf24;
     --link: #22d3ee;
     --danger: #f87171;
     --hero-avatar: #f1f5f9;
@@ -90,12 +92,12 @@
 /* Explicit user overrides (win over prefers-color-scheme). */
 :root[data-theme="light"] {
   color-scheme: light;
-  --bg: #f1f5f9;
+  --bg: #e2e8f0;
   --card-bg: #ffffff;
   --text: #0f172a;
-  --text-muted: #64748b;
+  --text-muted: #475569;
   --text-heading: #0f172a;
-  --border: #e2e8f0;
+  --border: #cbd5e1;
   --divider: rgba(15, 23, 42, 0.08);
   --primary-bg: #0f172a;
   --primary-text: #ffffff;
@@ -103,9 +105,10 @@
   --secondary-border: #06b6d4;
   --secondary-text: #06b6d4;
   --secondary-hover-bg: rgba(6, 182, 212, 0.08);
-  --success: #059669;
-  --link: #0284c7;
-  --danger: #dc2626;
+  --success: #046c4e;
+  --warning: #9a4a06;
+  --link: #0369a1;
+  --danger: #b91c1c;
   --hero-avatar: #0f172a;
   --draftday-bg: #0f172a;
   --draftday-title: #ffffff;
@@ -128,7 +131,7 @@
   --text: #f1f5f9;
   --text-muted: #94a3b8;
   --text-heading: #ffffff;
-  --border: #1f2a44;
+  --border: #2b3756;
   --divider: rgba(255, 255, 255, 0.08);
   --primary-bg: #22d3ee;
   --primary-text: #0f172a;
@@ -137,6 +140,7 @@
   --secondary-text: #22d3ee;
   --secondary-hover-bg: rgba(34, 211, 238, 0.1);
   --success: #34d399;
+  --warning: #fbbf24;
   --link: #22d3ee;
   --danger: #f87171;
   --hero-avatar: #f1f5f9;
@@ -3346,188 +3350,94 @@ input[type="text"]:focus-visible {
 /* Card shell -- this WAS the A/B prototype's dashed border. Now that
    the price-visualization card is the live On-the-Block card, it
    inherits the standard .card treatment; no overrides needed. */
-.live-prototype-card {
-  /* intentionally empty -- inherits from .card */
-}
-/* Legacy "PROTOTYPE" tag styling is retained (harmless) so any stray
-   markup elsewhere still renders correctly if it exists. The tag was
-   removed from the on-the-block card in the HTML. */
-.live-prototype-tag {
-  font-size: 9px;
-  font-weight: 800;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-  margin-bottom: 8px;
-}
-/* Reason line moves to sit directly under the headline in the
-   prototype; drop the metrics-grid margin bump. */
-.live-prototype-reason {
-  margin: 6px 0 0;
-  color: var(--text);
-  font-weight: 500;
-}
+.live-prototype-card { margin-bottom: 16px; font-variant-numeric: tabular-nums; }
 
-/* --- Price meter --------------------------------------------------
-   Zones are absolute stripes inside the track, sized off CSS custom
-   properties. Markers absolute-position via the same domain. Labels
-   read via aria-label on the track. */
-.live-prototype-meter {
-  margin-top: 14px;
-}
-/* Four-column grid: each zone kicker owns exactly 25% of the width,
-   permanently. Zones never resize based on player data. */
-.live-prototype-meter-labels {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 0;
-  margin-bottom: 6px;
-  font-size: 9.5px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-}
-.live-prototype-zone-label {
-  text-align: left;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.live-prototype-zone-label.is-great     { color: var(--success); }
-.live-prototype-zone-label.is-good      { color: var(--text-muted); }
-.live-prototype-zone-label.is-fairprice { color: var(--warning, #d97706); }
-.live-prototype-zone-label.is-poor      { color: var(--danger); }
-
-.live-prototype-track {
-  position: relative;
-  height: 12px;
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--text) 6%, transparent);
-  overflow: visible;
-}
-.live-prototype-zone {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 25%;
-}
-/* Zone fills read left -> right as "more value / less value".
-   Left-most (GREAT) gets the strongest positive wash; each step
-   right the wash shifts toward danger. Restrained saturations
-   throughout so the current-bid dot stays the eye's target. */
-.live-prototype-zone-value {   /* GREAT */
-  left: 0;
-  background: color-mix(in srgb, var(--success) 32%, transparent);
-  border-top-left-radius: 6px;
-  border-bottom-left-radius: 6px;
-}
-.live-prototype-zone-fair {    /* GOOD */
-  left: 25%;
-  background: color-mix(in srgb, var(--success) 18%, transparent);
-}
-.live-prototype-zone-stretch { /* FAIR (price) */
-  left: 50%;
-  background: color-mix(in srgb, var(--warning, #d97706) 20%, transparent);
-}
-.live-prototype-zone-toohigh { /* POOR */
-  left: 75%;
-  background: color-mix(in srgb, var(--danger) 26%, transparent);
-  border-top-right-radius: 6px;
-  border-bottom-right-radius: 6px;
-}
-
-/* Max-bid marker: vertical tick that sits at the boundary of
-   Stretch/Too high. Small and subordinate to the current-bid dot. */
-.live-prototype-max {
-  position: absolute;
-  top: -3px;
-  bottom: -3px;
-  left: var(--max-pos, 75%);
-  width: 2px;
-  background: var(--text);
-  transform: translateX(-1px);
-  border-radius: 1px;
-  opacity: 0.85;
-}
-
-/* Current-bid marker: solid dot that reads as THE dynamic element.
-   Tone follows the zone (data-current-zone on the track). */
-.live-prototype-current {
-  position: absolute;
-  top: 50%;
-  left: var(--current-pos, 0%);
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: var(--text);
-  border: 2px solid var(--card-bg);
-  transform: translate(-50%, -50%);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--text) 30%, transparent);
-}
-/* zone data attribute names match the underlying meter geometry
-   (value=below fair, fair=in range, stretch=above fair under max,
-   toohigh=above max). Display labels are Great/Good/Fair/Poor. */
-.live-prototype-track[data-current-zone="value"]    .live-prototype-current { background: var(--success); }
-.live-prototype-track[data-current-zone="fair"]     .live-prototype-current { background: var(--success); }
-.live-prototype-track[data-current-zone="stretch"]  .live-prototype-current { background: var(--warning, #d97706); }
-.live-prototype-track[data-current-zone="toohigh"]  .live-prototype-current { background: var(--danger); }
-
-/* Marker labels sit below the track. Fair range + Max label share
-   row 1; Current dot label owns row 2 (prominent) so the two never
-   collide when their positions get close. */
-.live-prototype-marker-labels {
-  position: relative;
-  margin-top: 8px;
-  height: 32px;
-  font-variant-numeric: tabular-nums;
-}
-.live-prototype-threshold,
-.live-prototype-label-current {
-  position: absolute;
-  transform: translateX(-50%);
-  white-space: nowrap;
-}
-/* Three threshold annotations sit at the internal zone boundaries:
-   $fvLow at 25%, $fvHigh at 50%, $yourMax at 75%. Fixed positions,
-   dynamic dollar values. */
-.live-prototype-threshold {
-  top: 0;
-  font-size: 10px;
-  font-weight: 700;
-  color: var(--text);
-  font-variant-numeric: tabular-nums;
-}
-.live-prototype-threshold-low  { left: 25%; }
-.live-prototype-threshold-high { left: 50%; }
-.live-prototype-threshold-max  { left: 75%; }
-.live-prototype-label-current {
-  left: var(--label-pos, 0%);
-}
-.live-prototype-label-current {
-  top: 16px;
-  font-size: 11px;
-  color: var(--text);
-  font-weight: 700;
+/* On the Block: verdict, price check and "If you pass", one card each. */
+.dp-block { display: flex; flex-direction: column; gap: 12px; }
+.dp-card {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 0;
-  line-height: 1.15;
+  gap: 8px;
+  padding: 16px;
+  background: var(--card-bg);
+  border: 1px solid var(--input-border);
+  border-radius: 12px;
 }
-.live-prototype-label-current[data-zone="stretch"] { color: var(--warning, #d97706); }
-.live-prototype-label-current[data-zone="toohigh"] { color: var(--danger); }
-.live-prototype-label-kicker {
-  font-size: 8px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+.dp-title { margin: 0; font-size: 16px; font-weight: 700; }
+.dp-muted { font-size: 12px; color: var(--text-muted); }
+.dp-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.dp-block .live-nomination-name { margin: 0; font-size: 20px; }
+.dp-block .dp-meta { font-size: 13px; gap: 4px; }
+.dp-block .dp-meta > *, .dp-block #live-prototype-meta {
+  padding: 0;
+  border: 0;
+  background: none;
   color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
 }
-.live-prototype-label-current .live-prototype-label-kicker {
-  color: inherit;
-  opacity: 0.7;
+.dp-block .dp-meta > * + *:not([hidden])::before { content: "· "; }
+
+.dp-verdict { padding: 12px; border-radius: 8px; color: var(--success); background: color-mix(in srgb, var(--success) 9%, transparent); }
+.dp-verdict.is-caution { color: var(--warning); background: color-mix(in srgb, var(--warning) 10%, transparent); }
+.dp-verdict.is-pass { color: var(--danger); background: color-mix(in srgb, var(--danger) 8%, transparent); }
+.dp-verdict-headline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; line-height: 1; font-weight: 800; }
+.dp-verdict-verb { font-size: 32px; }
+.dp-verdict-max { font-size: 28px; color: var(--text); white-space: nowrap; }
+.dp-verdict-sub { margin: 8px 0 0; font-size: 13px; font-weight: 700; }
+.dp-reason { margin: 0; font-size: 13px; }
+.dp-block .live-context, .dp-block .live-competition { margin: 0; font-size: 12px; }
+
+.dp-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.dp-stat { display: flex; flex-direction: column; }
+.dp-stat-value { font-size: 24px; font-weight: 800; }
+#dp-current-bid[data-zone="value"], #dp-current-bid[data-zone="fair"] { color: var(--success); }
+#dp-current-bid[data-zone="stretch"] { color: var(--warning); }
+#dp-current-bid[data-zone="toohigh"] { color: var(--danger); }
+
+.dp-zone-labels { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.dp-zone-label { justify-self: center; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; color: var(--zone); }
+.dp-zone-label.is-active { background: var(--zone); color: var(--card-bg); }
+.dp-zone-label[data-zone="value"] { --zone: var(--success); }
+.dp-zone-label[data-zone="fair"] { --zone: var(--text-muted); }
+.dp-zone-label[data-zone="stretch"] { --zone: var(--warning); }
+.dp-zone-label[data-zone="toohigh"] { --zone: var(--danger); }
+.dp-track { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; height: 12px; }
+.dp-zone[data-zone="value"] { background: color-mix(in srgb, var(--success) 35%, transparent); }
+.dp-zone[data-zone="fair"] { background: color-mix(in srgb, var(--text-muted) 30%, transparent); }
+.dp-zone[data-zone="stretch"] { background: color-mix(in srgb, var(--warning) 35%, transparent); }
+.dp-zone[data-zone="toohigh"] { background: color-mix(in srgb, var(--danger) 35%, transparent); }
+.dp-marker {
+  position: absolute;
+  top: -4px;
+  left: var(--current-pos, 0%);
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 3px solid var(--card-bg);
+  box-shadow: 0 0 0 1px var(--text-muted);
+  background: var(--success);
+  transform: translateX(-50%);
 }
+.dp-track[data-current-zone="stretch"] .dp-marker { background: var(--warning); }
+.dp-track[data-current-zone="toohigh"] .dp-marker { background: var(--danger); }
+.dp-ticks { position: relative; height: 20px; }
+.dp-tick { position: absolute; transform: translateX(-50%); white-space: nowrap; font-size: 13px; font-weight: 600; }
+.dp-tick:nth-child(1) { left: 25%; }
+.dp-tick:nth-child(2) { left: 50%; }
+.dp-tick:nth-child(3) { left: 75%; }
+.dp-room { margin: 0; padding-top: 8px; border-top: 1px solid var(--border); font-size: 13px; font-weight: 600; }
+
+.dp-count { font-size: 13px; }
+.dp-pass-list { list-style: none; margin: 0; padding: 0; max-height: 420px; overflow-y: auto; }
+.dp-pass-row { display: flex; flex-direction: column; gap: 2px; padding: 10px 0; border-top: 1px solid var(--border); }
+.dp-pass-who { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+.dp-pass-name { font-size: 16px; }
+.dp-pass-line { font-size: 13px; }
+.dp-pill { padding: 0 8px; border: 1px solid var(--success); border-radius: 999px; color: var(--success); font-size: 12px; font-weight: 600; }
+.dp-link { align-self: flex-start; min-height: 32px; font-size: 13px; font-weight: 600; color: var(--link); }
 
 .live-prototype-footnote {
   margin: 14px 0 0;
@@ -3611,3 +3521,91 @@ input[type="text"]:focus-visible {
   }
 }
 
+/* ==================================================================
+   Draft Pilot refresh: every screen outside the On the Block card.
+   Kept at the end so it wins over the earlier rules it restyles.
+   ================================================================== */
+body { font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; font-variant-numeric: tabular-nums; }
+.app-content { padding: 16px 12px 28px; }
+.user-bar { padding: 12px 12px 0; border-bottom: 0; }
+.username-display { font-weight: 700; font-size: 13px; }
+.link-btn { font-size: 13px; font-weight: 600; text-decoration: none; min-height: 32px; }
+.link-btn:hover { text-decoration: underline; }
+.settings-btn { min-height: 32px; padding: 0 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--card-bg); font-size: 13px; }
+.settings-menu { min-width: 220px; padding: 8px; border-radius: 12px; }
+.settings-menu-label { font-size: 12px; text-transform: none; letter-spacing: 0; }
+.settings-menu-item { min-height: 32px; font-size: 13px; }
+
+.btn { min-height: 44px; border-radius: 8px; font-size: 14px; font-weight: 600; }
+.btn-secondary { color: var(--link); border-color: var(--link); }
+.btn-tiny { min-height: 32px; font-size: 13px; }
+
+.welcome-view .hero-avatar { width: 120px; height: 120px; margin: 24px auto 16px; border-radius: 24px; }
+.hero-title { font-size: 24px; }
+.hero-subtitle { font-size: 13px; }
+.field-label { font-size: 13px; font-weight: 600; color: var(--text); }
+.field input[type="text"] { min-height: 44px; width: 100%; }
+
+.card, .card-compact { padding: 16px; margin-bottom: 12px; border-radius: 12px; box-shadow: none; }
+.card-title { font-size: 16px; }
+.card-body { line-height: 1.5; }
+.card-draft-day { border-color: transparent; }
+.sync-status-bar { padding: 4px 0; margin-bottom: 8px; background: none; border: 0; }
+.resync-btn { width: auto; min-height: 32px; gap: 6px; padding: 0 4px; color: var(--link); font-size: 13px; font-weight: 600; }
+.synced-heading { font-size: 20px; }
+
+#synced-view > .section { background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+.section-heading { margin: 0 0 4px; }
+.draft-list-item { padding: 8px 0; margin: 0; background: none; border: 0; border-top: 1px solid var(--border); border-radius: 0; }
+.draft-name { font-size: 13px; }
+
+.live-header-kicker { font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; }
+.live-league-name { font-size: 20px; }
+.live-status-badge, .live-status-badge.is-live { font-size: 12px; font-weight: 700; }
+.beta-badge, .live-header-kicker .beta-badge { font-size: 12px; font-weight: 600; letter-spacing: 0; text-transform: none; padding: 0 8px; color: var(--text-muted); background: none; border: 1px solid var(--border); border-radius: 999px; opacity: 1; }
+
+.card-compact .live-infl-chip-label { font-size: 16px; font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--text); }
+.live-infl-summary { font-size: 13px; }
+.live-market-row { padding: 8px 0; border-width: 1px 0 0; border-style: solid; border-color: var(--border); border-radius: 0; background: none; }
+.live-market-headline { font-size: 13px; }
+.live-market-blurb { font-size: 12px; }
+.live-market-snapshot-toggle { text-align: left; font-size: 13px; }
+
+.next-nom-strategy-bar { gap: 4px; padding: 4px; margin: 8px 0; border: 0; border-radius: 8px; background: var(--bg); }
+.next-nom-tab { min-height: 36px; border: 0; border-radius: 6px; font-size: 13px; letter-spacing: 0; text-transform: none; color: var(--text); }
+.next-nom-tab[aria-selected="true"] { background: var(--link); color: var(--card-bg); }
+.next-nom-recommends { font-size: 12px; font-weight: 500; letter-spacing: 0; }
+.next-nom-recommends span { letter-spacing: 0; text-transform: capitalize; }
+.next-nom-primary { padding: 0; border: 0; background: none; }
+.next-nom-strategy { font-size: 12px; letter-spacing: 0.04em; }
+.next-nom-name { font-size: 20px; }
+.next-nom-meta { font-size: 13px; font-weight: 500; letter-spacing: 0; }
+.next-nom-value { font-size: 32px; font-weight: 800; }
+.next-nom-market, .next-nom-bidders-label, .next-nom-others-label { font-size: 12px; letter-spacing: 0; text-transform: none; }
+.next-nom-reason { font-size: 13px; color: var(--text); }
+.next-nom-bidder, .next-nom-other { font-size: 13px; }
+.next-nom-other-value { font-size: 13px; font-weight: 700; color: var(--text); }
+.next-nom-other-strategy { font-size: 12px; letter-spacing: 0; }
+.next-nom-action { width: 100%; min-height: 44px; border-radius: 8px; font-size: 14px; letter-spacing: 0; text-transform: none; background: var(--primary-bg); border-color: var(--primary-bg); color: var(--primary-text); }
+.next-nom-avoid-toggle { font-size: 13px; text-decoration: none; color: var(--link); }
+
+.avail-summary { font-size: 12px; letter-spacing: 0; }
+.avail-search { min-height: 40px; border-radius: 8px; border-color: var(--input-border); }
+.avail-position-chips { gap: 8px; }
+.avail-chip { min-height: 32px; padding: 0 12px; border-radius: 999px; font-size: 13px; letter-spacing: 0; color: var(--text); }
+.avail-chip.is-active { background: var(--link); border-color: var(--link); color: var(--card-bg); }
+.avail-sort-label { font-size: 12px; letter-spacing: 0; text-transform: none; }
+.avail-sort-select { min-height: 32px; border-radius: 8px; font-size: 13px; }
+.avail-row { padding: 8px 0; }
+.avail-name, .avail-value { font-size: 14px; }
+.avail-meta, .avail-market { font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; }
+.avail-fit { font-size: 11px; letter-spacing: 0; text-transform: none; }
+.avail-page-btn { min-height: 32px; border: 0; background: none; color: var(--link); font-size: 13px; letter-spacing: 0; text-transform: none; }
+.avail-page-status { font-size: 12px; }
+
+.live-pick-log li { padding: 8px 0; font-size: 13px; }
+.live-first-run-tip { padding: 16px; border-radius: 12px; border-color: var(--border); background: var(--card-bg); font-size: 13px; }
+.live-export-footer { margin-top: 8px; border-top: 0; opacity: 1; }
+.live-export-footer .link-btn { font-size: 13px; }
+#live-draft-view .link-btn { color: var(--link); }
+.status:empty { margin: 0; min-height: 0; }

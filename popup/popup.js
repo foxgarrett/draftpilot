@@ -2384,7 +2384,7 @@
     // no fairValueRange, or `bidEngine` disabled), it leaves its own
     // card hidden and we let the production card stay visible so the
     // user still gets a recommendation surface.
-    try { renderPricePrototype(nom, rec); }
+    try { renderPricePrototype(nom, rec, ctx); }
     catch (err) { console.error('[DraftPilot] renderPricePrototype failed:', err); }
 
     const _protoCard = document.getElementById('live-nomination-prototype-card');
@@ -2408,7 +2408,7 @@
    *   Horizontal price meter [Value | Fair | Stretch | Too high]
    *   Markers for current bid + max bid
    */
-  function renderPricePrototype(nom, rec) {
+  function renderPricePrototype(nom, rec, ctx) {
     const card = document.getElementById('live-nomination-prototype-card');
     if (!card) return;
 
@@ -2439,73 +2439,58 @@
     document.getElementById('live-prototype-name').textContent =
       nom.playerName || 'Unknown player';
 
-    const srcMeta = document.getElementById('live-nomination-meta');
-    const dstMeta = document.getElementById('live-prototype-meta');
-    if (srcMeta && dstMeta) {
-      dstMeta.textContent = srcMeta.textContent;
-    }
+    const metaEl = document.getElementById('live-prototype-meta');
+    metaEl.textContent = [nom.position, nom.team].filter(Boolean).join(' · ');
 
     const srcTier = document.getElementById('live-nomination-tier');
     const dstTier = document.getElementById('live-prototype-tier');
     if (srcTier && dstTier) {
       dstTier.hidden = srcTier.hidden;
-      dstTier.textContent = srcTier.textContent;
-      // Mirror any state class (is-elite etc.) so the tier styling
-      // stays consistent with whatever production decided.
-      dstTier.className = srcTier.className;
+      // The position is already in the meta line: "RB Tier 2" -> "Tier 2".
+      dstTier.textContent = srcTier.textContent.replace(/^\S+\s+(?=Tier)/, '');
     }
 
-    // --- Recommendation headline: same three-state grammar as the
-    // production component, so the A/B compare only tests the meter. ---
+    const nomPlayer = findPoolPlayer(nom.playerName, nom.position);
+    const nomPoints = nomPlayer && nomPlayer.points > 0 ? nomPlayer.points : null;
+    const pointsEl = document.getElementById('live-prototype-points');
+    pointsEl.hidden = nomPoints == null;
+    pointsEl.textContent = nomPoints == null ? '' : `${Math.round(nomPoints)} projected pts`;
+
+    // --- Verdict: "BID ($X max)" or "PASS". Icon + word, never color alone.
     const recEl = document.getElementById('live-prototype-rec');
     const headlineEl = document.getElementById('live-prototype-headline');
     const cls = rec.recommendation === 'BUY' ? 'is-buy'
       : rec.recommendation === 'CAUTION' ? 'is-caution' : 'is-pass';
-    recEl.className = 'live-nomination-rec has-yourmax ' + cls;
-    headlineEl.textContent = '';
+    recEl.className = 'dp-verdict ' + cls;
+    const iconPath = cls === 'is-buy' ? '<polyline points="20 6 9 17 4 12"/>'
+      : cls === 'is-caution' ? '<path d="M12 4 2 20h20L12 4Z"/><path d="M12 10v4M12 17h.01"/>'
+        : '<path d="M6 6l12 12M18 6L6 18"/>';
+    headlineEl.innerHTML =
+      '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+      + iconPath + '</svg>';
     const verbSpan = document.createElement('span');
-    verbSpan.className = 'live-nomination-rec-verb';
-    if (rec.recommendation === 'PASS') {
-      verbSpan.textContent = 'PASS';
-      headlineEl.appendChild(verbSpan);
-    } else {
-      verbSpan.textContent = 'BID TO';
+    verbSpan.className = 'dp-verdict-verb';
+    verbSpan.textContent = rec.recommendation === 'PASS' ? 'PASS' : 'BID';
+    headlineEl.appendChild(verbSpan);
+    if (rec.recommendation !== 'PASS') {
       const amountSpan = document.createElement('span');
-      amountSpan.className = 'live-nomination-rec-amount';
-      amountSpan.textContent = `$${yourMax}`;
-      headlineEl.appendChild(verbSpan);
-      headlineEl.appendChild(document.createTextNode(' '));
+      amountSpan.className = 'dp-verdict-max';
+      amountSpan.textContent = `($${yourMax} max)`;
       headlineEl.appendChild(amountSpan);
     }
 
-    // --- Sub-status (same tri-state grammar production uses). ---
     const subStatusEl = document.getElementById('live-prototype-substatus');
-    if (subStatusEl) {
-      if (rec.recommendation === 'PASS') {
-        subStatusEl.hidden = false;
-        subStatusEl.textContent =
-          `Current bid $${currentBid} · above Draft Pilot's $${yourMax} maximum.`;
-      } else if (rec.recommendation === 'CAUTION') {
-        const room = Math.max(0, rec.recommendedMax - currentBid);
-        subStatusEl.hidden = false;
-        subStatusEl.textContent = room === 0
-          ? `Current bid $${currentBid} · at Draft Pilot's $${yourMax} maximum.`
-          : `Current bid $${currentBid} · $${room} of bidding room remaining.`;
-      } else {
-        subStatusEl.hidden = true;
-        subStatusEl.textContent = '';
-      }
-    }
+    const room = Math.max(0, yourMax - currentBid);
+    subStatusEl.hidden = rec.recommendation !== 'CAUTION';
+    subStatusEl.textContent = rec.recommendation !== 'CAUTION' ? ''
+      : room === 0 ? 'You are at your max.' : `Only $${room} left before your max.`;
 
-    // --- Roster context (moved directly under BID TO $X per spec). ---
+    // --- Roster reason. Hidden on an over-max PASS, where the engine's
+    // reason only repeats that the bid is over the max. ---
     const reasonEl = document.getElementById('live-prototype-reason');
-    if (rec.primaryReason) {
-      reasonEl.hidden = false;
-      reasonEl.textContent = rec.primaryReason;
-    } else {
-      reasonEl.hidden = true;
-      reasonEl.textContent = '';
-    }
+    const overMaxPass = rec.recommendation === 'PASS' && currentBid > yourMax;
+    reasonEl.hidden = !rec.primaryReason || overMaxPass;
+    reasonEl.textContent = reasonEl.hidden ? '' : rec.primaryReason;
 
     // --- Mirror production sub-sections. These read the DOM state
     // that renderComposedContext / renderComposedCompetition /
@@ -2579,18 +2564,12 @@
     const currentPct = Math.max(0, Math.min(100, markerPct(currentBid)));
     // Max-bid marker is the STRETCH/TOO-HIGH boundary by definition
     // in this fixed layout -- always 75%.
-    const maxPct = 75;
     trackEl.style.setProperty('--current-pos', currentPct + '%');
-    trackEl.style.setProperty('--max-pos', maxPct + '%');
 
     // Current-bid marker tone and the aria label both read the SAME
     // canonical classification -- no local re-derivation.
     const zone = classify(currentBid);
     trackEl.dataset.currentZone = zone;
-    // Max-bid marker is $yourMax, which by the classifier is 'toohigh'
-    // (POOR). Expose it so any styling that wants to tint the max
-    // marker or its threshold label reads from the same source.
-    trackEl.dataset.maxZone = 'toohigh';
 
     // Threshold labels beneath the internal zone boundaries at fixed
     // 25% / 50% / 75% positions -- annotations, not an x-axis. Values
@@ -2601,22 +2580,202 @@
     const maxLabelEl = document.getElementById('live-prototype-threshold-max');
     if (lowLabel) lowLabel.textContent = `$${fvLow}`;
     if (highLabel) highLabel.textContent = `$${fvHigh}`;
-    if (maxLabelEl) maxLabelEl.textContent = `$${yourMax}`;
+    if (maxLabelEl) maxLabelEl.textContent = `$${yourMax} max`;
 
-    const curLabel = document.getElementById('live-prototype-label-current');
-    curLabel.innerHTML = `<span class="live-prototype-label-kicker">Current</span><span class="live-prototype-label-value">$${currentBid}</span>`;
-    // Clamp label so the translateX(-50%) center never slides past
-    // the meter edges even when the marker pins at 0% or 100%.
-    const labelClamp = Math.max(4, Math.min(96, currentPct));
-    curLabel.style.setProperty('--label-pos', labelClamp + '%');
-    curLabel.dataset.zone = zone;
+    const bidEl = document.getElementById('dp-current-bid');
+    bidEl.textContent = `$${currentBid}`;
+    bidEl.dataset.zone = zone;
 
-    // Sensible ARIA text so the meter reads coherently to a screen reader.
+    // Points per dollar = projected fantasy points / price. Live on the bid.
+    const ppdEl = document.getElementById('dp-ppd');
+    const ppdBase = document.getElementById('dp-ppd-base');
+    ppdEl.textContent = nomPoints != null && currentBid > 0
+      ? (nomPoints / currentBid).toFixed(1) : '—';
+    const estimate = nomPriceEstimate(nomPlayer, ctx);
+    ppdBase.hidden = nomPoints == null || !estimate;
+    ppdBase.textContent = ppdBase.hidden ? ''
+      : `${(nomPoints / estimate).toFixed(1)} at estimated $${estimate}`;
+
+    const zoneNames = { value: 'Great', fair: 'Good', stretch: 'Fair', toohigh: 'Poor' };
+    meterEl.querySelectorAll('.dp-zone-label').forEach((el) => {
+      el.classList.toggle('is-active', el.dataset.zone === zone);
+    });
+
+    const roomEl = document.getElementById('dp-room');
+    roomEl.hidden = rec.recommendation !== 'BUY' || room === 0;
+    roomEl.textContent = roomEl.hidden ? '' : `$${room} of room before your max`;
+
     trackEl.setAttribute('aria-label',
-      `Current bid $${currentBid}. Fair value $${fvLow} to $${fvHigh}. Max bid $${yourMax}. Zone: ${zone}.`
+      `Current bid $${currentBid}. Fair value $${fvLow} to $${fvHigh}. Max bid $${yourMax}. Zone: ${zoneNames[zone]}.`
     );
 
     meterEl.hidden = false;
+
+    // Additive: a failure here must never hide the verdict.
+    try { renderPassCompare(nom, nomPlayer, ctx); }
+    catch (err) {
+      console.error('[DraftPilot] renderPassCompare failed:', err);
+      document.getElementById('dp-pass').hidden = true;
+    }
+  }
+
+  // ---- "If you pass": available players at the nominee's position -------
+  const PASS_POINTS_BAND = 0.15; // "similar" = within 15% of nominee's points
+  const PASS_SIMILAR_LIMIT = 4;
+  let _passExpanded = false;
+  let _passNomKey = '';
+  let _passArgs = null;
+
+  function findPoolPlayer(name, position) {
+    const players = cachedPlayerPool && cachedPlayerPool.players;
+    if (!players || !name || !position) return null;
+    const key = liveDraft.poolKey(name, position);
+    return players.find((p) => liveDraft.poolKey(p.name, p.position) === key) || null;
+  }
+
+  // Same league-adjusted value used for the nominee, so prices compare
+  // like with like. Falls back to Sleeper's auction value.
+  function estimatePrice(player, ctx) {
+    if (!player) return null;
+    let value = null;
+    try {
+      value = liveDraft.computeLeagueAdjustedValue({
+        position: player.position,
+        sleeperProjection: player.projection,
+        tierAggregates: cachedTierAggregates,
+        inflationFactor: ctx && ctx.inflation != null ? ctx.inflation : 1,
+      });
+    } catch (err) {
+      console.error('[DraftPilot] price estimate failed:', err);
+    }
+    if (value == null) value = player.projection;
+    return value > 0 ? Math.max(1, Math.round(value)) : null;
+  }
+
+  function nomPriceEstimate(nomPlayer, ctx) {
+    if (ctx && ctx.leagueValue > 0) return Math.round(ctx.leagueValue);
+    return estimatePrice(nomPlayer, ctx);
+  }
+
+  function availableAtPosition(position, excludeKey) {
+    const players = (cachedPlayerPool && cachedPlayerPool.players) || [];
+    const session = activeLiveSession && activeLiveSession.getState();
+    const drafted = new Set();
+    for (const p of players) {
+      if (p.isDrafted) drafted.add(liveDraft.poolKey(p.name, p.position));
+    }
+    for (const pick of (session && session.picks) || []) {
+      const md = pick && pick.metadata;
+      if (!md) continue;
+      const name = `${md.first_name || ''} ${md.last_name || ''}`.trim();
+      if (name && md.position) drafted.add(liveDraft.poolKey(name, md.position));
+    }
+    return players.filter((p) => {
+      if ((p.position || '').toUpperCase() !== String(position).toUpperCase()) return false;
+      const key = liveDraft.poolKey(p.name, p.position);
+      return key !== excludeKey && !drafted.has(key) && p.points > 0;
+    }).sort((x, y) => y.points - x.points);
+  }
+
+  function renderPassCompare(nom, nomPlayer, ctx) {
+    const section = document.getElementById('dp-pass');
+    const list = document.getElementById('dp-pass-list');
+    const countEl = document.getElementById('dp-pass-count');
+    const scopeEl = document.getElementById('dp-pass-scope');
+    const noteEl = document.getElementById('dp-pass-note');
+    const toggle = document.getElementById('dp-pass-toggle');
+    _passArgs = [nom, nomPlayer, ctx];
+    if (!toggle._draftpilotBound) {
+      toggle.addEventListener('click', () => {
+        _passExpanded = !_passExpanded;
+        if (_passArgs) renderPassCompare(..._passArgs);
+      });
+      toggle._draftpilotBound = true;
+    }
+
+    section.hidden = false;
+    list.textContent = '';
+    countEl.textContent = '';
+    noteEl.textContent = '';
+    toggle.hidden = true;
+
+    const nomKey = liveDraft.poolKey(nom.playerName, nom.position);
+    if (nomKey !== _passNomKey) { _passNomKey = nomKey; _passExpanded = false; }
+
+    const nomPoints = nomPlayer && nomPlayer.points > 0 ? nomPlayer.points : null;
+    if (nomPoints == null) {
+      scopeEl.textContent = cachedPlayerPool
+        ? 'No point projection for this player, so there is nothing to compare.'
+        : 'Load the player pool in Next nomination to compare players.';
+      return;
+    }
+
+    const position = String(nom.position).toUpperCase();
+    const available = availableAtPosition(position, nomKey);
+    const similar = available.filter(
+      (p) => Math.abs(p.points - nomPoints) <= nomPoints * PASS_POINTS_BAND
+    );
+    const shown = _passExpanded ? available : similar.slice(0, PASS_SIMILAR_LIMIT);
+    const nomPrice = nomPriceEstimate(nomPlayer, ctx);
+
+    countEl.textContent = `${similar.length} similar ${position}${similar.length === 1 ? '' : 's'} left`;
+    scopeEl.textContent = _passExpanded
+      ? `All available ${position}s with a point projection`
+      : `Within 15% of ${nom.playerName}'s ${Math.round(nomPoints)} projected pts`;
+
+    const rows = shown.map((p) => {
+      const price = estimatePrice(p, ctx);
+      return { p, price, ppd: price ? p.points / price : null };
+    });
+    // "Best value" only compares similar players, so a cheap backup in the
+    // full list can't take the tag.
+    const ranked = rows.filter((r) => similar.includes(r.p));
+    const bestPpd = ranked.length > 1
+      ? Math.max(...ranked.map((r) => r.ppd || 0)) : 0;
+    let bestTagged = false;
+
+    const add = (parent, tag, className, text) => {
+      const el = document.createElement(tag);
+      el.className = className;
+      if (text != null) el.textContent = text;
+      parent.appendChild(el);
+      return el;
+    };
+    for (const r of rows) {
+      const li = add(list, 'li', 'dp-pass-row');
+      const top = add(li, 'div', 'dp-row');
+      const who = add(top, 'span', 'dp-pass-who');
+      add(who, 'strong', 'dp-pass-name', r.p.name);
+      if (!bestTagged && r.ppd && similar.includes(r.p) && r.ppd === bestPpd) {
+        add(who, 'span', 'dp-pill', 'Best value');
+        bestTagged = true;
+      }
+      add(top, 'strong', 'dp-pass-name', r.price ? `$${r.price}` : '—');
+      const mid = add(li, 'div', 'dp-row');
+      add(mid, 'span', 'dp-pass-line', `${Math.round((r.p.points / nomPoints) * 100)}% of the points`);
+      add(mid, 'strong', 'dp-pass-line', r.ppd ? `${r.ppd.toFixed(1)} pts per $` : '—');
+      const pts = Math.round(nomPoints - r.p.points);
+      const ptsText = pts > 0 ? `give up ${pts} pts` : pts < 0 ? `gain ${-pts} pts` : 'same points';
+      let priceText = '';
+      if (r.price && nomPrice) {
+        const diff = nomPrice - r.price;
+        priceText = diff > 0 ? `Save $${diff}, ` : diff < 0 ? `Costs $${-diff} more, ` : 'Same price, ';
+      }
+      const delta = priceText + ptsText;
+      add(li, 'span', 'dp-muted', delta.charAt(0).toUpperCase() + delta.slice(1));
+    }
+
+    if (!rows.length) {
+      add(list, 'li', 'dp-pass-row dp-muted', `No ${position}s within 15% are left.`);
+    } else {
+      noteEl.textContent = nomPrice
+        ? `Prices are estimates. Savings compare with ${nom.playerName} at $${nomPrice}.`
+        : 'Prices are estimates.';
+    }
+
+    toggle.hidden = !(_passExpanded || available.length > shown.length);
+    toggle.textContent = _passExpanded ? 'Show similar only' : `See all ${position}s`;
+    toggle.setAttribute('aria-expanded', String(_passExpanded));
   }
 
   /**
@@ -2673,68 +2832,6 @@
       const srcCompText = document.getElementById('live-competition-text');
       dstCompText.textContent = srcCompText ? srcCompText.textContent : '';
     }
-
-    // --- Alternatives ("If you pass"). Clone the fully-rendered
-    // block from production; wire the cloned "See all" button to
-    // forward its click into the production button (which owns the
-    // toggle state) then re-clone so the prototype re-renders in
-    // sync. Zero duplicated toggle logic.
-    syncAlternativesClone();
-
-    // --- Why this recommendation? (native <details> element -- its
-    // expand/collapse works standalone once cloned, no JS wiring). ---
-    const srcDetails = document.getElementById('live-nomination-details');
-    const dstDetailsMount = document.getElementById('live-prototype-details-mount');
-    if (srcDetails && dstDetailsMount) {
-      dstDetailsMount.innerHTML = '';
-      if (!srcDetails.hidden) {
-        const clone = srcDetails.cloneNode(true);
-        stripIds(clone);
-        clone.open = false;
-        dstDetailsMount.appendChild(clone);
-      }
-    }
-  }
-
-  /**
-   * Recursively remove `id` attributes so a cloned DOM subtree
-   * can be inserted into the same document without duplicating IDs.
-   */
-  function stripIds(root) {
-    if (!root || root.nodeType !== 1) return;
-    if (root.hasAttribute && root.hasAttribute('id')) root.removeAttribute('id');
-    for (let i = 0; i < root.children.length; i++) stripIds(root.children[i]);
-  }
-
-  /**
-   * Re-clone the production alternatives block into the prototype
-   * mount and wire the cloned "See all / Show less" button to
-   * forward its click into the production button. The production
-   * click handler owns the toggle state (`_alternativesExpanded`)
-   * and calls `renderAlternatives`, which repaints production DOM.
-   * We then re-run this same helper to pick up the new state so
-   * the prototype stays in sync in the same tick.
-   */
-  function syncAlternativesClone() {
-    const srcAlts = document.getElementById('live-nomination-alternatives');
-    const dstAltsMount = document.getElementById('live-prototype-alternatives-mount');
-    if (!srcAlts || !dstAltsMount) return;
-    dstAltsMount.innerHTML = '';
-    if (srcAlts.hidden) return;
-    const clone = srcAlts.cloneNode(true);
-    stripIds(clone);
-    const srcSeeAll = document.getElementById('live-alternatives-see-all');
-    const clonedSeeAll = clone.querySelector('.live-alternatives-see-all');
-    if (clonedSeeAll && srcSeeAll && !srcSeeAll.hidden) {
-      clonedSeeAll.addEventListener('click', (e) => {
-        e.preventDefault();
-        srcSeeAll.click(); // production toggle owns the state
-        syncAlternativesClone(); // repaint prototype from fresh DOM
-      });
-    } else if (clonedSeeAll) {
-      clonedSeeAll.hidden = true;
-    }
-    dstAltsMount.appendChild(clone);
   }
 
   /**
